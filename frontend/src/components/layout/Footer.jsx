@@ -14,7 +14,7 @@ function Footer() {
                         <Link to="/" className="flex items-center gap-2.5 w-fit group">
                             <img
                                 src="/nalanda-foundation-logo.png"
-                                alt="Nexcellent Consultancy Private Limited"
+                                alt="Nalanda Foundation"
                                 className="h-8 w-auto max-w-[10rem] object-contain group-hover:scale-105 transition-transform"
                             />
                             <span className="text-base font-extrabold text-white tracking-tight">
