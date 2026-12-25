@@ -6,6 +6,7 @@ import com.shriya.backend.entity.PaymentOrder;
 import com.shriya.backend.entity.PortalSettings;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -26,11 +27,13 @@ public class RazorpayService {
     private final PortalSettingsService settingsService;
     private final SecretCryptoService cryptoService;
     private final HttpClient httpClient = HttpClient.newHttpClient();
+    @Value("${app.razorpay-key-id:}") private String environmentKeyId;
+    @Value("${app.razorpay-key-secret:}") private String environmentKeySecret;
 
     public RazorpayOrder createOrder(long amountPaise, String receipt) {
         PortalSettings settings = settingsService.get();
-        String keyId = cryptoService.decrypt(settings.getRazorpayKeyIdEncrypted());
-        String secret = cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted());
+        String keyId = firstNonBlank(cryptoService.decrypt(settings.getRazorpayKeyIdEncrypted()), environmentKeyId);
+        String secret = firstNonBlank(cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted()), environmentKeySecret);
         if (amountPaise <= 0 || keyId == null || secret == null) {
             throw new IllegalStateException("Razorpay is not configured by the administrator");
         }
@@ -76,7 +79,7 @@ public class RazorpayService {
         String secret = cryptoService.decrypt(encryptedSecret);
         if (secret == null) {
             PortalSettings settings = settingsService.get();
-            secret = cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted());
+            secret = firstNonBlank(cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted()), environmentKeySecret);
         }
         if (secret == null || orderId == null || paymentId == null || signature == null) return false;
         try {
@@ -138,14 +141,18 @@ public class RazorpayService {
         PortalSettings settings = settingsService.get();
         String keyId = cryptoService.decrypt(order.getRazorpayKeyIdEncrypted());
         String secret = cryptoService.decrypt(order.getRazorpayKeySecretEncrypted());
-        if (keyId == null) keyId = cryptoService.decrypt(settings.getRazorpayKeyIdEncrypted());
-        if (secret == null) secret = cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted());
+        if (keyId == null) keyId = firstNonBlank(cryptoService.decrypt(settings.getRazorpayKeyIdEncrypted()), environmentKeyId);
+        if (secret == null) secret = firstNonBlank(cryptoService.decrypt(settings.getRazorpayKeySecretEncrypted()), environmentKeySecret);
         if (keyId == null || secret == null) throw new IllegalStateException("Razorpay credentials are unavailable");
         return new Credentials(keyId, secret);
     }
 
     private String basicAuth(String keyId, String secret) {
         return "Basic " + Base64.getEncoder().encodeToString((keyId + ":" + secret).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String firstNonBlank(String primary, String fallback) {
+        return primary != null && !primary.isBlank() ? primary : (fallback == null || fallback.isBlank() ? null : fallback.trim());
     }
 
     private record Credentials(String keyId, String secret) {}

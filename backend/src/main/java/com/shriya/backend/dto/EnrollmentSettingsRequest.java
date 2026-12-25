@@ -10,6 +10,7 @@ import java.util.Map;
 @Setter
 public class EnrollmentSettingsRequest {
     private Long applicationFeePaise;
+    private Boolean paymentRequired;
     private Map<String, Long> collegeFeeRules;
     private String razorpayMode;
     private String razorpayKeyId;

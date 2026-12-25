@@ -8,7 +8,6 @@ import com.shriya.backend.enums.RegistrationStatus;
 import com.shriya.backend.repository.InternshipProgramRepository;
 import com.shriya.backend.repository.StudentRegistrationRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,8 +29,9 @@ public class InstructorController {
 
     @GetMapping("/students")
     public List<InstructorStudentResponse> students(@RequestParam(required = false) Long programId) {
-        return registrationRepository.findByStatusAndPaymentStatus(RegistrationStatus.ACTIVE, PaymentStatus.PAID, PageRequest.of(0, 10000))
-                .stream().filter(r -> programId == null || r.getProgram().getId().equals(programId)).map(this::toResponse).toList();
+        return registrationRepository.findByStatus(RegistrationStatus.ACTIVE)
+                .stream().filter(r -> r.getPaymentStatus() == PaymentStatus.PAID || r.getPaymentStatus() == PaymentStatus.NOT_REQUIRED)
+                .filter(r -> programId == null || r.getProgram().getId().equals(programId)).map(this::toResponse).toList();
     }
 
     private InstructorStudentResponse toResponse(StudentRegistration r) {

@@ -87,8 +87,9 @@ public class DocumentService {
     }
     @Transactional
     public DocumentBatchResponse startCertificateBatch() {
-        List<StudentRegistration> students = registrationRepository.findByStatusAndPaymentStatus(RegistrationStatus.ACTIVE, PaymentStatus.PAID,
-                org.springframework.data.domain.PageRequest.of(0, 100000));
+        List<StudentRegistration> students = registrationRepository.findByStatus(RegistrationStatus.ACTIVE).stream()
+                .filter(r -> r.getPaymentStatus() == PaymentStatus.PAID || r.getPaymentStatus() == PaymentStatus.NOT_REQUIRED)
+                .limit(100000).toList();
         DocumentBatch batch = batchRepository.save(DocumentBatch.builder().batchType("CERTIFICATE").status("QUEUED").total(students.size()).processed(0).succeeded(0).failed(0).startedAt(LocalDateTime.now()).build());
         generateCertificatesAsync(batch.getId(), students.stream().map(StudentRegistration::getId).toList());
         return batchResponse(batch);

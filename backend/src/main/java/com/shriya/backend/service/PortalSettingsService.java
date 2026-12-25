@@ -36,6 +36,9 @@ public class PortalSettingsService {
         if (settings.getNcplCertificateContent() == null || settings.getNcplCertificateContent().isBlank()) {
             settings.setNcplCertificateContent(defaultCertificate()); changed = true;
         }
+        if (settings.getPaymentRequired() == null) {
+            settings.setPaymentRequired(false); changed = true;
+        }
         return changed ? repository.save(settings) : settings;
     }
 
@@ -55,6 +58,7 @@ public class PortalSettingsService {
                 .darkMode(false)
                 .sessionTimeout(30)
                 .applicationFeePaise(0L)
+                .paymentRequired(false)
                 .razorpayMode("SANDBOX")
                 .sessionName("2026–27")
                 .mvaAcceptanceContent("We are pleased to accept ${studentName} for the internship topic ${topic} with ${organization}. The internship will be undertaken in ${workMode} mode.")

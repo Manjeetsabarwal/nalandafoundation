@@ -412,7 +412,8 @@ public class AdminStudentService {
     }
 
     private boolean isPaidActive(StudentRegistration registration) {
-        return registration.getPaymentStatus() == PaymentStatus.PAID && registration.getStatus() == RegistrationStatus.ACTIVE;
+        return (registration.getPaymentStatus() == PaymentStatus.PAID || registration.getPaymentStatus() == PaymentStatus.NOT_REQUIRED)
+                && registration.getStatus() == RegistrationStatus.ACTIVE;
     }
 
     private boolean ensureRegistrationNumber(StudentRegistration registration) {

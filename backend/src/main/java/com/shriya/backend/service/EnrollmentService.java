@@ -47,26 +47,12 @@ public class EnrollmentService {
         }
         InternshipProgram program = programRepository.findById(request.getProgramId()).filter(InternshipProgram::getActive).orElseThrow(() -> new IllegalArgumentException("Select a valid internship topic"));
         PortalSettings settings = settingsService.get();
+        populateRegistration(registration, request, email, program);
+        if (!Boolean.TRUE.equals(settings.getPaymentRequired())) {
+            return activateFreeRegistration(registration, settings);
+        }
         long amount = resolveFeePaise(settings, request.getCollegeName());
         if (amount <= 0) throw new IllegalStateException("Admin has not configured the internship fee yet");
-        registration.setFullName(request.getFullName().trim());
-        registration.setPhone(request.getPhone());
-        registration.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        registration.setGoogleSubject(request.getGoogleSubject());
-        registration.setAuthProvider(request.getAuthProvider() == null ? "PASSWORD" : request.getAuthProvider());
-        registration.setUniversityName(request.getUniversityName());
-        registration.setCollegeName(request.getCollegeName());
-        registration.setAcademicCourse(request.getAcademicCourse());
-        registration.setDepartment(request.getDepartment());
-        registration.setSemester(request.getSemester());
-        registration.setAcademicSession(request.getAcademicSession());
-        registration.setRollNumber(request.getRollNumber());
-        registration.setUniversityRollNumber(request.getUniversityRollNumber());
-        registration.setConsentLetterData(request.getConsentLetterData());
-        registration.setWorkMode(normalizeWorkMode(request.getWorkMode()));
-        registration.setCafeName(request.getCafeName());
-        registration.setRegistrationSource(request.getRegistrationSource() == null ? "STUDENT" : request.getRegistrationSource().toUpperCase());
-        registration.setProgram(program);
         registration.setPaymentStatus(PaymentStatus.CREATED);
         registration.setStatus(RegistrationStatus.PENDING_PAYMENT);
         registration.setUpdatedAt(LocalDateTime.now());
@@ -84,7 +70,7 @@ public class EnrollmentService {
                 .status(PaymentStatus.CREATED)
                 .createdAt(LocalDateTime.now())
                 .build());
-        return PaymentOrderResponse.builder().registrationId(registration.getId()).keyId(remote.keyId()).orderId(remote.orderId()).amount(remote.amount()).currency(remote.currency()).mode(remote.mode()).build();
+        return PaymentOrderResponse.builder().registrationId(registration.getId()).keyId(remote.keyId()).orderId(remote.orderId()).amount(remote.amount()).currency(remote.currency()).mode(remote.mode()).paymentRequired(true).build();
     }
 
     @Transactional
@@ -128,17 +114,41 @@ public class EnrollmentService {
         order.setStatus(PaymentStatus.PAID);
         order.setPaidAt(LocalDateTime.now());
         paymentOrderRepository.save(order);
-        PortalSettings settings = settingsService.get(); LocalDate completion = settings.getCompletionDate(); LocalDate expires = completion == null ? null : completion.plusMonths(3);
+        PortalSettings settings = settingsService.get();
+        return activateRegistration(registration, settings, userRepository.save(User.builder().fullName(registration.getFullName()).email(registration.getEmail()).password(registration.getPasswordHash()).role(Role.STUDENT).createdAt(LocalDateTime.now()).build()), PaymentStatus.PAID, paymentId, "Payment verified and account activated");
+    }
+
+    private PaymentOrderResponse activateFreeRegistration(StudentRegistration registration, PortalSettings settings) {
+        registration.setPaymentStatus(PaymentStatus.NOT_REQUIRED);
+        registration.setStatus(RegistrationStatus.ACTIVE);
+        registration.setUpdatedAt(LocalDateTime.now());
+        registration = registrationRepository.save(registration);
         User user = userRepository.save(User.builder().fullName(registration.getFullName()).email(registration.getEmail()).password(registration.getPasswordHash()).role(Role.STUDENT).createdAt(LocalDateTime.now()).build());
+        EnrollmentResponse activated = activateRegistration(registration, settings, user, PaymentStatus.NOT_REQUIRED, null, "Registration completed. Your account is active.");
+        return PaymentOrderResponse.builder().registrationId(registration.getId()).paymentRequired(false).token(activated.getToken()).userId(activated.getUserId()).fullName(activated.getFullName()).role(activated.getRole()).registrationNumber(activated.getRegistrationNumber()).message(activated.getMessage()).build();
+    }
+
+    private EnrollmentResponse activateRegistration(StudentRegistration registration, PortalSettings settings, User user, PaymentStatus paymentStatus, String paymentId, String message) {
         StudentProfile profile = StudentProfile.builder().user(user).fullName(registration.getFullName()).phone(registration.getPhone()).college(registration.getCollegeName()).degree(registration.getAcademicCourse()).universityName(registration.getUniversityName()).academicCourse(registration.getAcademicCourse()).department(registration.getDepartment()).semester(registration.getSemester()).academicSession(registration.getAcademicSession()).rollNumber(registration.getRollNumber()).skills("").resumeUrl("").bio("").consentLetterData(registration.getConsentLetterData()).build();
         profileRepository.save(profile);
-        registration.setUser(user); registration.setPaymentStatus(PaymentStatus.PAID); registration.setStatus(RegistrationStatus.ACTIVE); registration.setRazorpayPaymentId(paymentId); registration.setCompletionDate(completion); registration.setExpiresAt(expires); registration.setUpdatedAt(LocalDateTime.now());
+        LocalDate completion = settings.getCompletionDate(); LocalDate expires = completion == null ? null : completion.plusMonths(3);
+        registration.setUser(user); registration.setPaymentStatus(paymentStatus); registration.setStatus(RegistrationStatus.ACTIVE); registration.setRazorpayPaymentId(paymentId); registration.setCompletionDate(completion); registration.setExpiresAt(expires); registration.setUpdatedAt(LocalDateTime.now());
         registrationRepository.save(registration);
         String registrationNumber = String.format("%05d", 11110 + registration.getId()); registration.setRegistrationNumber(registrationNumber); profile.setRegistrationNumber(registrationNumber); profileRepository.save(profile); registrationRepository.save(registration);
-        return response(registration);
+        return response(registration, message);
     }
     public EnrollmentResponse current(Long userId) { return response(registrationRepository.findByUserId(userId).orElseThrow(() -> new IllegalArgumentException("Enrollment not found"))); }
-    private EnrollmentResponse response(StudentRegistration registration) { return EnrollmentResponse.builder().token(jwtService.generateToken(registration.getEmail())).userId(registration.getUser() == null ? null : registration.getUser().getId()).fullName(registration.getFullName()).role(Role.STUDENT.name()).registrationNumber(registration.getRegistrationNumber()).message("Payment verified and account activated").build(); }
+    private EnrollmentResponse response(StudentRegistration registration) { return response(registration, registration.getPaymentStatus() == PaymentStatus.NOT_REQUIRED ? "Registration completed. Your account is active." : "Payment verified and account activated"); }
+    private EnrollmentResponse response(StudentRegistration registration, String message) { return EnrollmentResponse.builder().token(jwtService.generateToken(registration.getEmail())).userId(registration.getUser() == null ? null : registration.getUser().getId()).fullName(registration.getFullName()).role(Role.STUDENT.name()).registrationNumber(registration.getRegistrationNumber()).message(message).build(); }
+    private void populateRegistration(StudentRegistration registration, EnrollmentRequest request, String email, InternshipProgram program) {
+        registration.setEmail(email); registration.setFullName(request.getFullName().trim()); registration.setPhone(request.getPhone());
+        registration.setPasswordHash(passwordEncoder.encode(request.getPassword())); registration.setGoogleSubject(request.getGoogleSubject());
+        registration.setAuthProvider(request.getAuthProvider() == null ? "PASSWORD" : request.getAuthProvider()); registration.setUniversityName(request.getUniversityName());
+        registration.setCollegeName(request.getCollegeName()); registration.setAcademicCourse(request.getAcademicCourse()); registration.setDepartment(request.getDepartment());
+        registration.setSemester(request.getSemester()); registration.setAcademicSession(request.getAcademicSession()); registration.setRollNumber(request.getRollNumber());
+        registration.setUniversityRollNumber(request.getUniversityRollNumber()); registration.setConsentLetterData(request.getConsentLetterData()); registration.setWorkMode(normalizeWorkMode(request.getWorkMode()));
+        registration.setCafeName(request.getCafeName()); registration.setRegistrationSource(request.getRegistrationSource() == null ? "STUDENT" : request.getRegistrationSource().toUpperCase()); registration.setProgram(program);
+    }
     private void validate(EnrollmentRequest r) { if (r.getFullName() == null || r.getFullName().isBlank() || r.getEmail() == null || r.getEmail().isBlank() || r.getPassword() == null || r.getPassword().length() < 8 || r.getProgramId() == null || r.getUniversityName() == null || r.getUniversityName().isBlank() || r.getCollegeName() == null || r.getCollegeName().isBlank() || r.getAcademicCourse() == null || r.getAcademicCourse().isBlank() || r.getUniversityRollNumber() == null || r.getUniversityRollNumber().isBlank()) throw new IllegalArgumentException("Complete all required enrollment fields; password must be at least 8 characters"); }
     private long resolveFeePaise(PortalSettings settings, String collegeName) {
         long defaultFee = settings.getApplicationFeePaise() == null ? 0 : settings.getApplicationFeePaise();

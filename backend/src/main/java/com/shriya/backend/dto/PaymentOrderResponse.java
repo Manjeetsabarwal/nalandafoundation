@@ -12,4 +12,11 @@ public class PaymentOrderResponse {
     private Long amount;
     private String currency;
     private String mode;
+    private boolean paymentRequired;
+    private String token;
+    private Long userId;
+    private String fullName;
+    private String role;
+    private String registrationNumber;
+    private String message;
 }

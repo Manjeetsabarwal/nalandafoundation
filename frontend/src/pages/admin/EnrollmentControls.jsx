@@ -6,7 +6,7 @@ import api from "../../services/api";
 import { getColleges } from "../../services/enrollmentService";
 
 function EnrollmentControls() {
-    const [settings, setSettings] = useState({ applicationFeePaise: 0, razorpayMode: "SANDBOX", razorpayKeyId: "", razorpayKeySecret: "", sessionName: "2026-27", completionDate: "" });
+    const [settings, setSettings] = useState({ paymentRequired: false, applicationFeePaise: 0, razorpayMode: "SANDBOX", razorpayKeyId: "", razorpayKeySecret: "", sessionName: "2026-27", completionDate: "" });
     const [colleges, setColleges] = useState([]);
     const [collegeRules, setCollegeRules] = useState([]);
     const [masked, setMasked] = useState("");
@@ -82,20 +82,21 @@ function EnrollmentControls() {
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-teal-700">Programme operations</p>
                 <h1 className="mt-2 text-2xl font-black text-slate-950">Enrollment controls</h1>
-                <p className="mt-2 text-sm text-slate-500">Configure the default fee, college-specific concessions, Razorpay mode and the common completion date.</p>
+                <p className="mt-2 text-sm text-slate-500">Choose whether registration requires payment, configure Razorpay and manage the common completion date.</p>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
                 <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 className="flex items-center gap-2 font-black text-slate-950"><CreditCard size={17} />Payment configuration</h2>
+                    <label className="mt-4 flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950"><input type="checkbox" checked={Boolean(settings.paymentRequired)} onChange={e => setSettings({ ...settings, paymentRequired: e.target.checked })} className="mt-0.5 h-4 w-4 accent-teal-700" /><span><span className="block font-black">Require payment for registration</span><span className="mt-1 block text-xs leading-5 text-teal-800">Turn this off for a free internship. Students will be activated immediately and can download their acceptance letter.</span></span></label>
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                        <Field label="Default internship fee (INR)" name="applicationFeePaise" value={settings.applicationFeePaise} onChange={e => setSettings({ ...settings, applicationFeePaise: e.target.value })} />
+                        <Field label="Default internship fee (INR)" name="applicationFeePaise" value={settings.applicationFeePaise} onChange={e => setSettings({ ...settings, applicationFeePaise: e.target.value })} disabled={!settings.paymentRequired} />
                         <label className="text-xs font-bold text-slate-600">Mode<select name="razorpayMode" value={settings.razorpayMode} onChange={change} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm font-normal"><option>SANDBOX</option><option>LIVE</option></select></label>
-                        <Field label="Razorpay key ID" name="razorpayKeyId" value={settings.razorpayKeyId} onChange={change} placeholder={masked || "rzp_test_..."} />
-                        <Field label="Razorpay key secret" name="razorpayKeySecret" type="password" value={settings.razorpayKeySecret} onChange={change} placeholder="Leave blank to keep saved secret" />
+                        <Field label="Razorpay key ID" name="razorpayKeyId" value={settings.razorpayKeyId} onChange={change} placeholder={masked || "rzp_test_..."} disabled={!settings.paymentRequired} />
+                        <Field label="Razorpay key secret" name="razorpayKeySecret" type="password" value={settings.razorpayKeySecret} onChange={change} placeholder="Leave blank to keep saved secret" disabled={!settings.paymentRequired} />
                     </div>
                     <button onClick={save} disabled={saving} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50"><Save size={15} />{saving ? "Saving..." : "Save payment settings"}</button>
-                    <p className="mt-3 text-xs text-slate-500"><KeyRound size={13} className="mr-1 inline" />Leave Razorpay fields blank to keep saved encrypted credentials unchanged.</p>
+                    <p className="mt-3 text-xs text-slate-500"><KeyRound size={13} className="mr-1 inline" />When payment is off, Razorpay credentials and fee are ignored. Turn payment on to use them.</p>
                 </section>
 
                 <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -135,8 +136,8 @@ function EnrollmentControls() {
     </AdminLayout>;
 }
 
-function Field({ label, name, value, onChange, type = "text", placeholder }) {
-    return <label className="text-xs font-bold text-slate-600">{label}<input name={name} type={type} value={value ?? ""} onChange={onChange} placeholder={placeholder} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm font-normal outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-50" /></label>;
+function Field({ label, name, value, onChange, type = "text", placeholder, disabled = false }) {
+    return <label className="text-xs font-bold text-slate-600">{label}<input name={name} type={type} value={value ?? ""} onChange={onChange} placeholder={placeholder} disabled={disabled} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm font-normal outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-50 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400" /></label>;
 }
 
 export default EnrollmentControls;

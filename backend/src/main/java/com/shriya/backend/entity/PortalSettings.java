@@ -40,6 +40,8 @@ public class PortalSettings {
 
     private Long applicationFeePaise;
 
+    private Boolean paymentRequired;
+
     @Column(columnDefinition = "TEXT")
     private String collegeFeeRulesJson;
 
