@@ -20,10 +20,10 @@ public class CorsConfig {
                 "http://localhost:5173",
                 "https://student-internship-portal.vercel.app",
                 "https://*.vercel.app",
-                "https://internship.nalndafoundation.org",
-                "https://www.internship.nalndafoundation.org",
-                "https://*.nalndafoundation.org",
-                "https://api.internship.nalndafoundation.org"
+                "https://internship.nalandafoundation.org",
+                "https://www.internship.nalandafoundation.org",
+                "https://*.nalandafoundation.org",
+                "https://api.internship.nalandafoundation.org"
         ));
 
         configuration.setAllowedMethods(List.of(
