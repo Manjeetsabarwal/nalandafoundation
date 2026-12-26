@@ -8,6 +8,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.http.HttpMethod;
 import com.shriya.backend.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 
@@ -38,6 +39,7 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Excepti
             .httpBasic(httpBasic -> httpBasic.disable())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/api/programs", "/api/programs/**", "/api/catalog/universities", "/api/catalog/universities/**", "/api/catalog/colleges", "/api/catalog/colleges/**", "/api/enrollment/**").permitAll()
                     .requestMatchers("/api/documents/verify/**", "/api/documents/download/**").permitAll()

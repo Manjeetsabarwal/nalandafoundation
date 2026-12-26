@@ -117,11 +117,13 @@ public class DocumentService {
         batch.setStatus("COMPLETED"); batch.setFinishedAt(LocalDateTime.now()); batchRepository.save(batch);
     }
 
+    @Transactional(readOnly = true)
     public List<DocumentResponse> myDocuments(Long userId) {
         StudentRegistration r = validRegistration(userId);
         return documentRepository.findByRegistrationIdOrderByCreatedAtDesc(r.getId()).stream().map(this::build).toList();
     }
 
+    @Transactional
     public DocumentResponse verify(String id) {
         DocumentRecord record = documentRepository.findByDocumentId(id).orElseThrow(() -> new IllegalArgumentException("Document not found"));
         if (record.getExpiresAt() != null && record.getExpiresAt().isBefore(LocalDate.now())) { record.setStatus(DocumentStatus.EXPIRED); documentRepository.save(record); }
