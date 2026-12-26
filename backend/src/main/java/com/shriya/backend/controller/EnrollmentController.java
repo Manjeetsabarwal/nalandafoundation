@@ -1,6 +1,7 @@
 package com.shriya.backend.controller;
 
 import com.shriya.backend.dto.EnrollmentRequest;
+import com.shriya.backend.dto.EnrollmentConfigResponse;
 import com.shriya.backend.dto.EnrollmentResponse;
 import com.shriya.backend.dto.PaymentOrderResponse;
 import com.shriya.backend.dto.PaymentVerifyRequest;
@@ -18,6 +19,9 @@ import java.util.Map;
 public class EnrollmentController {
     private final EnrollmentService enrollmentService;
     private final com.shriya.backend.service.GoogleAuthService googleAuthService;
+
+    @GetMapping("/config")
+    public EnrollmentConfigResponse config() { return enrollmentService.config(); }
 
     @PostMapping("/order")
     public PaymentOrderResponse createOrder(@RequestBody EnrollmentRequest request) { return enrollmentService.createOrder(request); }

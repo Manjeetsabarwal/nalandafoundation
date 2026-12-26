@@ -3,6 +3,7 @@ import api from "./api";
 export const getPrograms = () => api.get("/programs");
 export const getUniversities = () => api.get("/catalog/universities");
 export const getColleges = (university) => api.get("/catalog/colleges", { params: { university } });
+export const getEnrollmentConfig = () => api.get("/enrollment/config");
 export const createEnrollmentOrder = (data) => api.post("/enrollment/order", data);
 export const createGoogleEnrollmentOrder = (data) => api.post("/enrollment/google-order", data);
 export const verifyEnrollmentPayment = (data) => api.post("/enrollment/verify", data);

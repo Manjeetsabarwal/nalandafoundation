@@ -17,12 +17,12 @@ public class PortalSettingsService {
                         .stream()
                         .findFirst()
                         .orElseGet(() -> repository.save(defaults())));
-        return ensureDocumentDefaults(settings);
+        return ensureDefaults(settings);
     }
 
     public PortalSettings save(PortalSettings settings) { return repository.save(settings); }
 
-    private PortalSettings ensureDocumentDefaults(PortalSettings settings) {
+    private PortalSettings ensureDefaults(PortalSettings settings) {
         boolean changed = false;
         if (settings.getMvaAcceptanceContent() == null || settings.getMvaAcceptanceContent().isBlank()) {
             settings.setMvaAcceptanceContent(defaultAcceptance()); changed = true;
@@ -38,6 +38,12 @@ public class PortalSettingsService {
         }
         if (settings.getPaymentRequired() == null) {
             settings.setPaymentRequired(false); changed = true;
+        }
+        if (settings.getApplicationFeePaise() == null) {
+            settings.setApplicationFeePaise(0L); changed = true;
+        }
+        if (settings.getRazorpayMode() == null || settings.getRazorpayMode().isBlank()) {
+            settings.setRazorpayMode("SANDBOX"); changed = true;
         }
         return changed ? repository.save(settings) : settings;
     }

@@ -16,7 +16,7 @@ function Home() {
                     <div className="max-w-2xl">
                         <p className="text-xs font-bold uppercase tracking-[0.24em] text-orange-700">Nalanda Foundation internship programme</p>
                         <h1 className="mt-3 text-3xl font-black tracking-tight text-stone-950 sm:text-5xl">Your internship journey starts here.</h1>
-                        <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">Choose the way you want to access the portal. The registration process is simple, secure and payment verified.</p>
+                        <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">Choose the way you want to access the portal. The registration process is simple, secure and verified.</p>
                     </div>
                 </div>
                 <div className="grid gap-4 md:grid-cols-3">
@@ -31,7 +31,7 @@ function Home() {
                     ))}
                 </div>
                 <div className="mt-8 flex flex-wrap justify-center gap-x-7 gap-y-2 text-xs font-semibold text-stone-400">
-                    <span>Payment verified</span><span>QR-verifiable documents</span><span>Three-month document validity</span>
+                    <span>Verified registration</span><span>QR-verifiable documents</span><span>Three-month document validity</span>
                 </div>
             </section>
         </main>

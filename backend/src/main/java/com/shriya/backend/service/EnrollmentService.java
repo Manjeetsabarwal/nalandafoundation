@@ -30,6 +30,15 @@ public class EnrollmentService {
     private final JwtService jwtService;
     private final ObjectMapper objectMapper;
 
+    public EnrollmentConfigResponse config() {
+        PortalSettings settings = settingsService.get();
+        return EnrollmentConfigResponse.builder()
+                .paymentRequired(Boolean.TRUE.equals(settings.getPaymentRequired()))
+                .applicationFeePaise(settings.getApplicationFeePaise() == null ? 0L : settings.getApplicationFeePaise())
+                .sessionName(settings.getSessionName())
+                .build();
+    }
+
     @Transactional
     public PaymentOrderResponse createOrder(EnrollmentRequest request) {
         validate(request);
